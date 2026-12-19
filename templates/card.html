@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Futuristic Telegram Profile Banner</title>
+  <!-- Load futuristic & clean Google Fonts with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & COLOR PALETTE (CSS VARIABLES)
+       Edit these variables to re-theme the entire banner instantly.
+    ===================================================================== */
+    :root {
+      --midnight-purple: #10051F;
+      --deep-violet: #240B45;
+      --electric-violet: #9B4DFF;
+      --neon-lavender: #C9A5FF;
+      --soft-white: #F5EEFF;
+      --online-green: #35F5A0;
+
+      /* Dynamic status colors (updated automatically by JS) */
+      --status-color: var(--online-green);
+      --status-glow: rgba(53, 245, 160, 0.55);
+
+      /* Glassmorphism & depth tokens */
+      --glass-bg: rgba(24, 9, 44, 0.48);
+      --glass-border: rgba(201, 165, 255, 0.24);
+      --card-radius: 26px;
+      --font-display: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Reset & full-viewport atmospheric backdrop */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      background-color: #080212;
+      color: var(--soft-white);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 3vw, 36px);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(155, 77, 255, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(36, 11, 69, 0.7), transparent 55%),
+        radial-gradient(circle at 50% 50%, #140629 0%, #07020f 100%);
+    }
+
+    /* =====================================================================
+       2. 3D PERSPECTIVE STAGE & 16:9 BANNER CONTAINER
+    ===================================================================== */
+    .stage {
+      width: 100%;
+      max-width: 1120px;
+      perspective: 1400px;
+      animation: entranceFade 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes entranceFade {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Animated neon border wrapper */
+    .banner-border-shell {
+      position: relative;
+      padding: 2px;
+      border-radius: calc(var(--card-radius) + 2px);
+      background: linear-gradient(
+        130deg,
+        rgba(155, 77, 255, 0.95),
+        rgba(201, 165, 255, 0.35),
+        rgba(53, 245, 160, 0.35),
+        rgba(155, 77, 255, 0.95)
+      );
+      background-size: 300% 300%;
+      animation: borderShift 8s ease-in-out infinite;
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.75),
+        0 0 42px rgba(155, 77, 255, 0.32),
+        0 0 110px rgba(155, 77, 255, 0.14);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.35s ease;
+    }
+
+    .banner-border-shell:hover {
+      box-shadow:
+        0 30px 85px rgba(0, 0, 0, 0.82),
+        0 0 58px rgba(155, 77, 255, 0.48),
+        0 0 140px rgba(201, 165, 255, 0.2);
+    }
+
+    @keyframes borderShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Main 16:9 banner card */
+    .banner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 320px;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      background: linear-gradient(
+        125deg,
+        #0b0317 0%,
+        var(--midnight-purple) 32%,
+        var(--deep-violet) 68%,
+        #16062e 100%
+      );
+      background-size: 220% 220%;
+      animation: bgGradientMove 14s ease-in-out infinite;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(18px, 3.6vw, 44px);
+      isolation: isolate;
+    }
+
+    @keyframes bgGradientMove {
+      0%, 100% { background-position: 0% 40%; }
+      50% { background-position: 100% 60%; }
+    }
+
+    /* Atmospheric radial light orbs inside the banner */
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(65px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+    }
+
+    .orb-left {
+      width: 44%;
+      height: 75%;
+      left: -10%;
+      top: -15%;
+      background: radial-gradient(circle, rgba(155, 77, 255, 0.62), transparent 70%);
+      animation: orbFloat 10s ease-in-out infinite alternate;
+    }
+
+    .orb-right {
+      width: 38%;
+      height: 70%;
+      right: -8%;
+      bottom: -20%;
+      background: radial-gradient(circle, rgba(201, 165, 255, 0.38), rgba(155, 77, 255, 0.2), transparent 72%);
+      animation: orbFloat 12s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes orbFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(22px, 18px) scale(1.08); }
+    }
+
+    /* Full-bleed Canvas for stars, particles & energy waves */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Subtle futuristic grid overlay */
+    .cyber-grid {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        linear-gradient(to right, rgba(201, 165, 255, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(201, 165, 255, 0.18) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 85%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 85%);
+    }
+
+    /* Soft holographic glass light sweep */
+    .holo-sweep {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: linear-gradient(
+        112deg,
+        transparent 20%,
+        rgba(245, 238, 255, 0.08) 42%,
+        rgba(201, 165, 255, 0.14) 50%,
+        rgba(155, 77, 255, 0.05) 56%,
+        transparent 75%
+      );
+      transform: translateX(-120%);
+      animation: holoSweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes holoSweep {
+      0%, 55% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    /* =====================================================================
+       3. TOP BAR (BRANDING & ENCRYPTED TAG)
+    ===================================================================== */
+    .banner-header {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(16, 5, 31, 0.52);
+      border: 1px solid rgba(201, 165, 255, 0.26);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: clamp(0.66rem, 1vw, 0.78rem);
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--neon-lavender);
+    }
+
+    .brand-tag svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--electric-violet);
+      filter: drop-shadow(0 0 6px rgba(155, 77, 255, 0.8));
+    }
+
+    .identity-chip {
+      font-family: var(--font-display);
+      font-size: clamp(0.62rem, 0.9vw, 0.74rem);
+      letter-spacing: 0.14em;
+      color: rgba(245, 238, 255, 0.7);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 165, 255, 0.18);
+      background: rgba(16, 5, 31, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* =====================================================================
+       4. MAIN PROFILE LAYOUT (AVATAR + INFO + STATUS PANELS)
+    ===================================================================== */
+    .banner-main {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: clamp(18px, 4vw, 52px);
+      my: auto;
+    }
+
+    /* --- Circular Avatar with Animated Neon Violet Ring --- */
+    .avatar-wrap {
+      position: relative;
+      width: clamp(118px, 19vw, 224px);
+      height: clamp(118px, 19vw, 224px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .banner-border-shell:hover .avatar-wrap {
+      transform: scale(1.035);
+    }
+
+    /* Soft outer halo */
+    .avatar-glow {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(155, 77, 255, 0.55) 0%, rgba(155, 77, 255, 0.14) 55%, transparent 74%);
+      animation: avatarPulse 4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes avatarPulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.72; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    /* Rotating conic neon frame */
+    .avatar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 4px;
+      background: conic-gradient(
+        from 0deg,
+        var(--electric-violet),
+        var(--neon-lavender),
+        rgba(155, 77, 255, 0.15),
+        var(--online-green),
+        var(--electric-violet)
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: ringSpin 6s linear infinite;
+      box-shadow: 0 0 24px rgba(155, 77, 255, 0.55);
+    }
+
+    @keyframes ringSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Inner dark bezel & image */
+    .avatar-inner {
+      position: relative;
+      width: calc(100% - 14px);
+      height: calc(100% - 14px);
+      border-radius: 50%;
+      overflow: hidden;
+      background: linear-gradient(145deg, #1b0736, #0f041d);
+      border: 2px solid rgba(201, 165, 255, 0.35);
+      box-shadow: inset 0 0 26px rgba(155, 77, 255, 0.4);
+    }
+
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* --- Profile Text & Glass Info Panel --- */
+    .profile-content {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vw, 18px);
+      min-width: 0;
+    }
+
+    .username {
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 4.1vw, 3.35rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.08;
+      color: var(--soft-white);
+      text-shadow:
+        0 0 18px rgba(155, 77, 255, 0.78),
+        0 0 42px rgba(155, 77, 255, 0.38);
+      word-break: break-word;
+    }
+
+    .bio {
+      font-size: clamp(0.86rem, 1.45vw, 1.15rem);
+      font-weight: 400;
+      line-height: 1.5;
+      color: rgba(245, 238, 255, 0.84);
+      max-width: 58ch;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* --- Status Panels Row --- */
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: clamp(10px, 1.6vw, 16px);
+      margin-top: 4px;
+    }
+
+    /* Shared Glassmorphism Panel Base */
+    .status-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: clamp(10px, 1.35vw, 14px) clamp(14px, 2vw, 22px);
+      border-radius: 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(245, 238, 255, 0.14);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status-panel:hover {
+      transform: translateY(-2px);
+      border-color: rgba(201, 165, 255, 0.5);
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.48),
+        0 0 20px rgba(155, 77, 255, 0.25),
+        inset 0 1px 0 rgba(245, 238, 255, 0.22);
+    }
+
+    .status-label {
+      font-size: clamp(0.6rem, 0.82vw, 0.7rem);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--neon-lavender);
+      opacity: 0.85;
+    }
+
+    /* AC-STATUS: Dynamic online/offline/idle indicator */
+    .ac-value {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: clamp(0.84rem, 1.25vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--status-color);
+      text-shadow: 0 0 12px var(--status-glow);
+    }
+
+    .status-dot {
+      position: relative;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--status-color);
+      box-shadow: 0 0 12px var(--status-color), 0 0 22px var(--status-glow);
+      flex-shrink: 0;
+    }
+
+    .status-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--status-color);
+      opacity: 0.8;
+      animation: dotPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes dotPing {
+      0% { transform: scale(0.9); opacity: 0.85; }
+      75%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* R-STATUS: Holographic Violet Custom Badge */
+    .status-panel.r-status {
+      overflow: hidden;
+      background: linear-gradient(
+        130deg,
+        rgba(155, 77, 255, 0.28),
+        rgba(36, 11, 69, 0.72) 55%,
+        rgba(201, 165, 255, 0.22)
+      );
+      border: 1px solid rgba(201, 165, 255, 0.45);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.38),
+        0 0 24px rgba(155, 77, 255, 0.24),
+        inset 0 1px 0 rgba(245, 238, 255, 0.28);
+    }
+
+    .status-panel.r-status::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgba(245, 238, 255, 0.24) 50%,
+        transparent 80%
+      );
+      transform: translateX(-120%);
+      animation: badgeShimmer 4.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes badgeShimmer {
+      0%, 40% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    .r-value {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: clamp(0.84rem, 1.25vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--soft-white);
+      text-shadow: 0 0 14px rgba(201, 165, 255, 0.75);
+    }
+
+    .r-value svg {
+      width: 15px;
+      height: 15px;
+      fill: var(--neon-lavender);
+      filter: drop-shadow(0 0 6px var(--electric-violet));
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       5. FOOTER ACCENT BAR
+    ===================================================================== */
+    .banner-footer {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(201, 165, 255, 0.14);
+      font-size: clamp(0.6rem, 0.85vw, 0.72rem);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(201, 165, 255, 0.62);
+    }
+
+    .footer-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .footer-bars span {
+      display: block;
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--electric-violet), var(--neon-lavender));
+    }
+
+    .footer-bars span:nth-child(1) { width: 22px; }
+    .footer-bars span:nth-child(2) { width: 10px; opacity: 0.7; }
+    .footer-bars span:nth-child(3) { width: 5px; opacity: 0.45; }
+
+    /* =====================================================================
+       6. MOBILE RESPONSIVENESS (iPhone & small screens)
+    ===================================================================== */
+    @media (max-width: 680px) {
+      .banner {
+        aspect-ratio: auto;
+        min-height: 440px;
+        gap: 22px;
+        padding: 20px;
+      }
+
+      .banner-main {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+        gap: 18px;
+      }
+
+      .profile-content {
+        align-items: center;
+      }
+
+      .status-row {
+        justify-content: center;
+        width: 100%;
+      }
+
+      .status-panel {
+        align-items: center;
+        flex: 1 1 135px;
+      }
+
+      .identity-chip {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="banner-border-shell" id="tiltCard">
+      <section class="banner" aria-label="Telegram Profile Banner">
+        <!-- Ambient glowing orbs -->
+        <div class="ambient-orb orb-left" aria-hidden="true"></div>
+        <div class="ambient-orb orb-right" aria-hidden="true"></div>
+
+        <!-- Subtle cyber grid & Canvas for waves, particles and twinkling stars -->
+        <div class="cyber-grid" aria-hidden="true"></div>
+        <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+        <!-- Soft holographic glass sweep -->
+        <div class="holo-sweep" aria-hidden="true"></div>
+
+        <!-- Top header bar -->
+        <header class="banner-header">
+          <div class="brand-tag">
+            <!-- Inline Telegram paper-plane SVG icon -->
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+            </svg>
+            <span>Telegram Identity</span>
+          </div>
+          <div class="identity-chip">VERIFIED // V2.6</div>
+        </header>
+
+        <!-- Center profile content -->
+        <main class="banner-main">
+          <!-- Circular Profile Picture -->
+          <div class="avatar-wrap">
+            <div class="avatar-glow" aria-hidden="true"></div>
+            <div class="avatar-ring" aria-hidden="true"></div>
+            <div class="avatar-inner">
+              <img id="profileImg" alt="Profile Avatar" />
+            </div>
+          </div>
+
+          <!-- Username, Bio & Status Panels -->
+          <div class="profile-content">
+            <h1 class="username" id="usernameText">@Username</h1>
+            <p class="bio" id="bioText">Your personal bio goes here.</p>
+
+            <div class="status-row">
+              <!-- AC-STATUS Panel -->
+              <div class="status-panel">
+                <span class="status-label">AC-STATUS</span>
+                <div class="ac-value" id="acStatusBadge">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span id="acStatusText">ONLINE</span>
+                </div>
+              </div>
+
+              <!-- R-STATUS Holographic Badge -->
+              <div class="status-panel r-status">
+                <span class="status-label">R-STATUS</span>
+                <div class="r-value">
+                  <!-- Holographic star/spark icon -->
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2l2.6 6.8L22 11.4l-6 4.8 1.9 7.3L12 19.6 6.1 23.5 8 16.2l-6-4.8 7.4-2.6L12 2z"/>
+                  </svg>
+                  <span id="rStatusText">CUSTOM STATUS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Footer accent bar -->
+        <footer class="banner-footer">
+          <div class="footer-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <span>Violet Quantum Edition</span>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       EDITABLE PROFILE CONFIGURATION
+       Change any value below to automatically update the entire banner.
+    ===================================================================== */
+    const PROFILE_CONFIG = {
+      username: "@Username",
+      bio: "Your personal bio goes here.",
+      profilePicture: "", // Paste any image URL here. Leave empty for the built-in futuristic SVG avatar.
+      accountStatus: "ONLINE", // Options: "ONLINE" | "OFFLINE" | "IDLE"
+      rStatus: "CUSTOM STATUS"
+    };
+
+    /* Built-in high-contrast inline SVG avatar fallback (no external URL required) */
+    const FALLBACK_AVATAR =
+      "data:image/svg+xml;charset=UTF-8," +
+      encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#240B45"/>
+              <stop offset="100%" stop-color="#10051F"/>
+            </linearGradient>
+            <linearGradient id="sil" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#F5EEFF"/>
+              <stop offset="100%" stop-color="#9B4DFF"/>
+            </linearGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#bg)"/>
+          <circle cx="120" cy="120" r="95" fill="none" stroke="#9B4DFF" stroke-opacity="0.28" stroke-width="2"/>
+          <circle cx="120" cy="96" r="40" fill="url(#sil)" opacity="0.95"/>
+          <path d="M46 218c8-48 38-72 74-72s66 24 74 72z" fill="url(#sil)" opacity="0.92"/>
+        </svg>
+      `);
+
+    /* Apply PROFILE_CONFIG values to the DOM */
+    function applyProfileConfig(config) {
+      const usernameEl = document.getElementById("usernameText");
+      const bioEl = document.getElementById("bioText");
+      const imgEl = document.getElementById("profileImg");
+      const acStatusTextEl = document.getElementById("acStatusText");
+      const rStatusTextEl = document.getElementById("rStatusText");
+      const root = document.documentElement;
+
+      usernameEl.textContent = config.username || "@Username";
+      bioEl.textContent = config.bio || "Your personal bio goes here.";
+      rStatusTextEl.textContent = config.rStatus || "CUSTOM STATUS";
+
+      // Avatar with automatic fallback on empty or failed URL
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_AVATAR;
+      };
+      imgEl.src = config.profilePicture ? config.profilePicture : FALLBACK_AVATAR;
+
+      // Dynamic AC-STATUS color palette
+      const normalized = (config.accountStatus || "ONLINE").toUpperCase();
+      acStatusTextEl.textContent = normalized;
+
+      const statusThemes = {
+        ONLINE: { color: "#35F5A0", glow: "rgba(53, 245, 160, 0.58)" },
+        IDLE: { color: "#FFD166", glow: "rgba(255, 209, 102, 0.55)" },
+        OFFLINE: { color: "#B8A5D4", glow: "rgba(184, 165, 212, 0.35)" }
+      };
+
+      const theme = statusThemes[normalized] || statusThemes.ONLINE;
+      root.style.setProperty("--status-color", theme.color);
+      root.style.setProperty("--status-glow", theme.glow);
+    }
+
+    /* Subtle 3D Mouse-Parallax Tilt Effect */
+    function initParallaxTilt() {
+      const card = document.getElementById("tiltCard");
+      const maxTilt = 5.5;
+
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotateY = x * maxTilt * 2;
+        const rotateX = -y * maxTilt * 2;
+        card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+      });
+
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "rotateX(0deg) rotateY(0deg)";
+      });
+    }
+
+    /* Canvas FX: Animated violet energy waves, floating particles & twinkling stars */
+    function initBannerCanvas() {
+      const canvas = document.getElementById("fxCanvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      let stars = [];
+      let particles = [];
+      let time = 0;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Seed twinkling stars
+        stars = Array.from({ length: 48 }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.4 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.015 + Math.random() * 0.025
+        }));
+
+        // Seed floating glowing particles
+        particles = Array.from({ length: 28 }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.6 + 1,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -(0.18 + Math.random() * 0.42),
+          alpha: 0.25 + Math.random() * 0.55
+        }));
+      }
+
+      function drawWave(yOffset, amp, freq, phase, strokeStyle, lineWidth) {
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 6) {
+          const y =
+            yOffset +
+            Math.sin(x * freq + phase) * amp +
+            Math.cos(x * freq * 0.45 - phase * 0.7) * (amp * 0.4);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+
+      function render() {
+        time += 0.016;
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. Twinkling stars
+        for (const s of stars) {
+          s.phase += s.speed;
+          const twinkle = 0.35 + (Math.sin(s.phase) + 1) * 0.32;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(245, 238, 255, ${twinkle.toFixed(3)})`;
+          ctx.fill();
+        }
+
+        // 2. Violet energy waves
+        drawWave(height * 0.76, 18, 0.008, time * 1.1, "rgba(155, 77, 255, 0.28)", 2.2);
+        drawWave(height * 0.82, 24, 0.006, -time * 0.85, "rgba(201, 165, 255, 0.18)", 1.6);
+        drawWave(height * 0.70, 14, 0.011, time * 1.45, "rgba(155, 77, 255, 0.14)", 1.2);
+
+        // 3. Floating glowing particles
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -10) {
+            p.y = height + 10;
+            p.x = Math.random() * width;
+          }
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.8);
+          grad.addColorStop(0, `rgba(201, 165, 255, ${p.alpha})`);
+          grad.addColorStop(0.5, `rgba(155, 77, 255, ${p.alpha * 0.45})`);
+          grad.addColorStop(1, "rgba(155, 77, 255, 0)");
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+      render();
+    }
+
+    // Initialize everything on load
+    window.onload = function () {
+      applyProfileConfig(PROFILE_CONFIG);
+      initParallaxTilt();
+      initBannerCanvas();
+    };
+  </script>
+</body>
+</html>
