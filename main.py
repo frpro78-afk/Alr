@@ -1,12 +1,19 @@
 """
-Premium Telegram Bot — v5.1 (Simple Giveaway JPEG)
-===================================================
-- Simple bold-italic GIVEAWAY JPEG with gift box (fixes DOCUMENT_INVALID)
-- Moderation fixed (@wraps) + /mod button panel
-- 3-tier role cards + cute cartoon + message levels
-- @shiikasta force-join, owner DM notify, /glist manage, @admin mention, duration
+Premium Telegram Bot — v4
+=========================
+Fixes:
+- Moderation commands work (functools.wraps fix)
+- Moderation panel with BUTTONS (/mod reply)
+- Giveaway with big "GIVEAWAY GIVEAWAY GIVEAWAY" image
+- Cute cartoon character on card
+- @shiikasta force-join
+- Owner DM notify
+- /glist with buttons
+- @admin mention
+- /promotion alias
+- Giveaway duration
 """
-import asyncio, html, io, math, os, random, re
+import asyncio, html, io, os, random, re
 from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
@@ -385,145 +392,146 @@ DEFAULT_LEAVE = (
 DEFAULT_WELCOME_BTN = "Check Active Giveaway"
 
 # ═════════════════════════════════════════════════════════════════════════
-# FONTS (with italic support)
+# FONT + DRAWING HELPERS
 # ═════════════════════════════════════════════════════════════════════════
-def get_font(size, bold=False, italic=False):
+def get_font(size, bold=False):
     from PIL import ImageFont
-    if bold and italic:
-        paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf",
-        ]
-    elif bold:
-        paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        ]
-    elif italic:
-        paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
-        ]
-    else:
-        paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        ]
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf" if bold else "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+    ]
     for p in paths:
-        if os.path.exists(p):
-            try: return ImageFont.truetype(p, size)
-            except Exception: continue
-    # Fallback
-    for p in [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]:
         if os.path.exists(p):
             try: return ImageFont.truetype(p, size)
             except Exception: continue
     try: return ImageFont.load_default(size=size)
     except Exception: return ImageFont.load_default()
 
-# ═════════════════════════════════════════════════════════════════════════
-# SIMPLE GIVEAWAY IMAGE (JPEG — small, reliable, no blur/alpha)
-# ═════════════════════════════════════════════════════════════════════════
-def generate_giveaway_image(title, prize, host_username="@shiikasta", owner_username="@irelatable"):
-    """Simple 800x420 JPEG — bold italic GIVEAWAY + gift box + host/owner lines."""
-    from PIL import Image, ImageDraw
-    W, H = 800, 420
-    img = Image.new("RGB", (W, H), (10, 14, 26))
-    draw = ImageDraw.Draw(img)
-
-    # Outer border
-    draw.rectangle((8, 8, W-8, H-8), outline=(80, 190, 255), width=3)
-    draw.rectangle((16, 16, W-16, H-16), outline=(40, 100, 150), width=1)
-
-    # Big GIVEAWAY — bold italic
-    try:
-        f_big = get_font(95, bold=True, italic=True)
-    except Exception:
-        f_big = get_font(95, bold=True)
-
-    text = "GIVEAWAY"
-    bbox = draw.textbbox((0, 0), text, font=f_big)
-    tw = bbox[2] - bbox[0]
-    tx = (W - tw) // 2 - 45  # shift left for gift
-    ty = 75
-    # Shadow
-    draw.text((tx + 4, ty + 4), text, font=f_big, fill=(0, 30, 60))
-    # Main text
-    draw.text((tx, ty), text, font=f_big, fill=(130, 230, 255))
-
-    # Small gift box beside GIVEAWAY
-    gx = tx + tw + 15
-    gy = ty + 25
-    gs = 55
-    # Gift body
-    draw.rectangle((gx, gy + 12, gx + gs, gy + gs),
-                   fill=(255, 80, 120), outline=(255, 220, 100), width=2)
-    # Vertical ribbon
-    draw.rectangle((gx + gs // 2 - 5, gy, gx + gs // 2 + 5, gy + gs), fill=(255, 220, 100))
-    # Horizontal ribbon
-    draw.rectangle((gx, gy + gs // 2 - 5, gx + gs, gy + gs // 2 + 5), fill=(255, 220, 100))
-    # Bow loops
-    try:
-        draw.arc((gx + 4, gy - 12, gx + gs // 2 - 2, gy + 14), 180, 360,
-                 fill=(255, 220, 100), width=3)
-        draw.arc((gx + gs // 2 + 2, gy - 12, gx + gs - 4, gy + 14), 180, 360,
-                 fill=(255, 220, 100), width=3)
-    except Exception:
-        pass
-
-    # Host line — bold italic
-    try:
-        f_mid = get_font(30, bold=True, italic=True)
-    except Exception:
-        f_mid = get_font(30, bold=True)
-
-    line1 = f"Hosted by — {host_username}"
-    b1 = draw.textbbox((0, 0), line1, font=f_mid)
-    draw.text(((W - (b1[2] - b1[0])) // 2, 255), line1, font=f_mid, fill=(240, 245, 255))
-
-    # Owner line — bold italic
-    line2 = f"Owner — {owner_username}"
-    b2 = draw.textbbox((0, 0), line2, font=f_mid)
-    draw.text(((W - (b2[2] - b2[0])) // 2, 310), line2, font=f_mid, fill=(255, 220, 100))
-
-    out = io.BytesIO()
-    img.save(out, format="JPEG", quality=90)
-    return out.getvalue()
-
-# ═════════════════════════════════════════════════════════════════════════
-# CUTE CAT + CARD
-# ═════════════════════════════════════════════════════════════════════════
 def draw_cute_cat(draw, x, y, size):
+    """Draw a cute cat face using PIL primitives."""
+    # Head
     draw.ellipse((x, y, x+size, y+size), fill=(255, 230, 200), outline=(180, 128, 255), width=3)
+    # Ears (outer)
     draw.polygon([(x+size*0.13, y+size*0.28), (x+size*0.30, y-size*0.15), (x+size*0.45, y+size*0.25)],
                  fill=(255, 230, 200), outline=(180, 128, 255))
     draw.polygon([(x+size*0.55, y+size*0.25), (x+size*0.70, y-size*0.15), (x+size*0.87, y+size*0.28)],
                  fill=(255, 230, 200), outline=(180, 128, 255))
+    # Ears (inner pink)
     draw.polygon([(x+size*0.25, y+size*0.16), (x+size*0.30, y-size*0.02), (x+size*0.40, y+size*0.13)],
                  fill=(255, 190, 210))
     draw.polygon([(x+size*0.60, y+size*0.13), (x+size*0.70, y-size*0.02), (x+size*0.75, y+size*0.16)],
                  fill=(255, 190, 210))
+    # Eyes
     draw.ellipse((x+size*0.30, y+size*0.44, x+size*0.42, y+size*0.58), fill=(40, 30, 60))
     draw.ellipse((x+size*0.58, y+size*0.44, x+size*0.70, y+size*0.58), fill=(40, 30, 60))
+    # Eye shine
     draw.ellipse((x+size*0.33, y+size*0.47, x+size*0.37, y+size*0.51), fill=(255, 255, 255))
     draw.ellipse((x+size*0.61, y+size*0.47, x+size*0.65, y+size*0.51), fill=(255, 255, 255))
+    # Nose
     draw.polygon([(x+size*0.47, y+size*0.64), (x+size*0.53, y+size*0.64), (x+size*0.50, y+size*0.69)],
                  fill=(255, 140, 170))
+    # Smile arcs
     try:
         draw.arc((x+size*0.35, y+size*0.68, x+size*0.5, y+size*0.82), start=340, end=20,
                  fill=(40, 30, 60), width=3)
         draw.arc((x+size*0.5, y+size*0.68, x+size*0.65, y+size*0.82), start=160, end=200,
                  fill=(40, 30, 60), width=3)
     except Exception: pass
+    # Blush
     draw.ellipse((x+size*0.16, y+size*0.64, x+size*0.30, y+size*0.76), fill=(255, 180, 200, 180))
     draw.ellipse((x+size*0.70, y+size*0.64, x+size*0.84, y+size*0.76), fill=(255, 180, 200, 180))
+    # Whiskers
     for wy in [0.6, 0.68]:
         draw.line((x+size*0.05, y+size*wy, x+size*0.18, y+size*(wy+0.02)), fill=(120, 100, 150), width=2)
         draw.line((x+size*0.82, y+size*wy, x+size*0.95, y+size*(wy+0.02)), fill=(120, 100, 150), width=2)
 
+# ═════════════════════════════════════════════════════════════════════════
+# GIVEAWAY IMAGE GENERATOR
+# ═════════════════════════════════════════════════════════════════════════
+def generate_giveaway_image(title, prize):
+    """Big 'GIVEAWAY GIVEAWAY GIVEAWAY' banner image."""
+    from PIL import Image, ImageDraw, ImageFilter
+    W, H = 1200, 620
+    img = Image.new("RGBA", (W, H), (12, 6, 28, 255))
+    draw = ImageDraw.Draw(img)
+
+    # Vertical gradient — deep purple → violet
+    for y in range(H):
+        t = y / H
+        r = int(20 + (90 - 20) * t)
+        g = int(8 + (20 - 8) * t)
+        b = int(45 + (110 - 45) * t)
+        draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
+
+    # Glow orbs (multiple colors)
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((-150, -150, 500, 500), fill=(200, 100, 255, 180))         # violet top-left
+    gd.ellipse((W-350, H-350, W+150, H+150), fill=(255, 200, 100, 150))  # gold bottom-right
+    gd.ellipse((W//2-200, -150, W//2+200, 250), fill=(100, 200, 255, 140))  # cyan top-center
+    gd.ellipse((W-300, -100, W+100, 300), fill=(255, 120, 220, 130))     # pink top-right
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=110))
+    img = Image.alpha_composite(img, glow)
+    draw = ImageDraw.Draw(img)
+
+    # Sparkles (deterministic random)
+    rnd = random.Random(42)
+    for _ in range(90):
+        sx, sy = rnd.randint(0, W), rnd.randint(0, H)
+        sr = rnd.randint(1, 4)
+        alpha = rnd.randint(150, 255)
+        draw.ellipse((sx-sr, sy-sr, sx+sr, sy+sr), fill=(255, 255, 255, alpha))
+        # Some bigger sparkles with cross
+        if rnd.random() < 0.3:
+            draw.line((sx-8, sy, sx+8, sy), fill=(255, 255, 255, alpha), width=2)
+            draw.line((sx, sy-8, sx, sy+8), fill=(255, 255, 255, alpha), width=2)
+
+    # 3 rows of "GIVEAWAY" — different sizes and colors
+    f_top = get_font(72, True)
+    f_mid = get_font(120, True)   # biggest — middle
+    f_bot = get_font(72, True)
+
+    rows = [
+        ("GIVEAWAY", f_top, (255, 220, 100), 60,   3),   # gold
+        ("GIVEAWAY", f_mid, (255, 100, 255), 165,  5),   # magenta (biggest)
+        ("GIVEAWAY", f_bot, (100, 220, 255), 400,  3),   # cyan
+    ]
+
+    for text, font, color, y, stroke in rows:
+        bbox = draw.textbbox((0, 0), text, font=font)
+        tw = bbox[2] - bbox[0]
+        x = (W - tw) // 2
+        # Drop shadow
+        draw.text((x+6, y+6), text, fill=(0, 0, 0, 220), font=font)
+        # Outer glow (stroke)
+        draw.text((x, y), text, fill=color, font=font, stroke_width=stroke, stroke_fill=(255, 255, 255, 200))
+        # Main
+        draw.text((x, y), text, fill=color, font=font)
+
+    # Prize banner at bottom
+    f_prize = get_font(34, True)
+    prize_text = f"💰  {prize[:42]}  💰"
+    bbox = draw.textbbox((0, 0), prize_text, font=f_prize)
+    tw = bbox[2] - bbox[0]
+    px, py = (W - tw) // 2, H - 55
+    # Dark pill
+    draw.rounded_rectangle((px-20, py-8, px+tw+20, py+38), radius=20,
+                           fill=(0, 0, 0, 200), outline=(255, 220, 100, 220), width=3)
+    draw.text((px, py), prize_text, fill=(255, 255, 255), font=f_prize)
+
+    # Decorative top bar
+    for x in range(80, W - 80):
+        alpha = int(200 * (1 - abs((x - W/2) / (W/2 - 80))))
+        draw.point((x, 30), fill=(255, 220, 100, alpha))
+
+    out = io.BytesIO()
+    img.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+# ═════════════════════════════════════════════════════════════════════════
+# CARD IMAGE GENERATOR (with cute cartoon)
+# ═════════════════════════════════════════════════════════════════════════
 def generate_card_png(username, bio, avatar_bytes, ac_status, r_status, level_info, msg_count, tier="member"):
     from PIL import Image, ImageDraw, ImageFilter
     W, H = 1200, 340
@@ -537,6 +545,7 @@ def generate_card_png(username, bio, avatar_bytes, ac_status, r_status, level_in
         draw.line([(0, y), (W, y)], fill=(int(bg_top[0]+(bg_bot[0]-bg_top[0])*t),
                                           int(bg_top[1]+(bg_bot[1]-bg_top[1])*t),
                                           int(bg_top[2]+(bg_bot[2]-bg_top[2])*t), 255))
+
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     gd.ellipse((-80, 60, 280, 420), fill=(*accent_strong, 160))
@@ -545,10 +554,16 @@ def generate_card_png(username, bio, avatar_bytes, ac_status, r_status, level_in
     glow = glow.filter(ImageFilter.GaussianBlur(radius=90))
     img = Image.alpha_composite(img, glow)
     draw = ImageDraw.Draw(img)
+
+    # Dot matrix
     for x in range(0, W, 26):
         for y in range(0, H, 26):
             draw.point((x, y), fill=(*accent, 28))
+
+    # Border
     draw.rounded_rectangle((2, 2, W-2, H-2), radius=22, outline=(*border_col, 230), width=3)
+
+    # Avatar
     av_size = 140; av_x, av_y = 55, (H - av_size) // 2 - 5
     ring_glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     rgd = ImageDraw.Draw(ring_glow)
@@ -566,17 +581,24 @@ def generate_card_png(username, bio, avatar_bytes, ac_status, r_status, level_in
             ImageDraw.Draw(mask).ellipse((0, 0, av_size, av_size), fill=255)
             img.paste(av, (av_x, av_y), mask)
         except Exception: pass
-    chip_text = style["chip_text"]; f_chip = get_font(11, bold=True)
-    ctw = draw.textbbox((0, 0), chip_text, font=f_chip)[2] + 22; ch = 22
+
+    # Tier chip
+    chip_text = style["chip_text"]; f_chip = get_font(11, True)
+    cbbox = draw.textbbox((0, 0), chip_text, font=f_chip)
+    ctw = cbbox[2] - cbbox[0] + 22; ch = 22
     cx = av_x + (av_size - ctw) // 2; cy = av_y + av_size - 8
     draw.rounded_rectangle((cx, cy, cx+ctw, cy+ch), radius=11,
                            fill=(11, 10, 18, 255), outline=(*border_col, 230), width=2)
     draw.text((cx + 11, cy + 4), chip_text, fill=border_col, font=f_chip)
+
+    # Tier caption + username + bio
     tx = av_x + av_size + 45
-    draw.text((tx, 26), style["role_label"], fill=(*accent, 220), font=get_font(11, bold=True))
-    draw.text((tx, 55), username[:22], fill=(255, 255, 255), font=get_font(38, bold=True))
+    draw.text((tx, 26), style["role_label"], fill=(*accent, 220), font=get_font(11, True))
+    draw.text((tx, 55), username[:22], fill=(255, 255, 255), font=get_font(38, True))
     draw.text((tx, 110), (bio or "No bio set")[:50], fill=(180, 178, 196), font=get_font(15))
-    pill_y = 158; pill_h = 28; f_pill = get_font(11, bold=True)
+
+    # Status pills
+    pill_y = 158; pill_h = 28; f_pill = get_font(11, True)
     ac_colors = {"ONLINE": (34, 197, 94), "IDLE": (234, 179, 8), "OFFLINE": (113, 113, 122)}
     ac_col = ac_colors.get(ac_status, ac_colors["ONLINE"])
     ac_text = f"AC-STATUS: {ac_status}"
@@ -591,31 +613,41 @@ def generate_card_png(username, bio, avatar_bytes, ac_status, r_status, level_in
     draw.rounded_rectangle((rx, pill_y, rx+rpw, pill_y+pill_h), radius=14,
                            fill=(*accent, 70), outline=(*border_col, 220), width=1)
     draw.text((rx+16, pill_y+7), r_text, fill=(255, 255, 255), font=f_pill)
+
+    # Stat boxes (right side)
     box_w, box_h = 165, 118; box_y = 60
     lx = W - box_w * 2 - 60
     draw.rounded_rectangle((lx, box_y, lx+box_w, box_y+box_h), radius=14,
                            fill=(18, 16, 26, 225), outline=(*border_col, 65), width=1)
-    draw.text((lx+14, box_y+12), "LEVEL", fill=accent, font=get_font(10, bold=True))
+    draw.text((lx+14, box_y+12), "LEVEL", fill=accent, font=get_font(10, True))
     draw.text((lx+box_w-52, box_y+12), f"{int(level_info['progress_ratio']*100)}%",
               fill=(180, 178, 196), font=get_font(11))
     draw.text((lx+14, box_y+32), f"LVL {level_info['number']}",
-              fill=(255, 255, 255), font=get_font(28, bold=True))
+              fill=(255, 255, 255), font=get_font(28, True))
     draw.text((lx+14, box_y+66), level_info["name"], fill=accent, font=get_font(11))
     pb_x = lx + 14; pb_y = box_y + box_h - 18; pb_w = box_w - 28; pb_h = 8
     draw.rounded_rectangle((pb_x, pb_y, pb_x+pb_w, pb_y+pb_h), radius=4, fill=(255, 255, 255, 25))
     fw = int(pb_w * level_info["progress_ratio"])
     if fw > 0: draw.rounded_rectangle((pb_x, pb_y, pb_x+fw, pb_y+pb_h), radius=4, fill=accent)
+
     mx = W - box_w - 30
     draw.rounded_rectangle((mx, box_y, mx+box_w, box_y+box_h), radius=14,
                            fill=(18, 16, 26, 225), outline=(*border_col, 65), width=1)
-    draw.text((mx+14, box_y+12), "MESSAGES", fill=accent, font=get_font(10, bold=True))
-    draw.text((mx+14, box_y+34), f"{msg_count:,}", fill=(255, 255, 255), font=get_font(28, bold=True))
+    draw.text((mx+14, box_y+12), "MESSAGES", fill=accent, font=get_font(10, True))
+    draw.text((mx+14, box_y+34), f"{msg_count:,}", fill=(255, 255, 255), font=get_font(28, True))
     draw.text((mx+14, box_y+80), "Sent in this group", fill=(113, 113, 122), font=get_font(11))
+
+    # ── CUTE CARTOON CAT — bottom right corner ──
     draw_cute_cat(draw, W - 120, H - 105, 85)
+
+    # Small decorative sparkle near cat
     for _ in range(15):
-        sx = random.randint(W - 220, W - 20); sy = random.randint(H - 160, H - 10)
+        sx = random.randint(W - 220, W - 20)
+        sy = random.randint(H - 160, H - 10)
         draw.ellipse((sx-1, sy-1, sx+1, sy+1), fill=(255, 255, 255, 180))
-    out = io.BytesIO(); img.save(out, format="PNG", optimize=True)
+
+    out = io.BytesIO()
+    img.save(out, format="PNG", optimize=True)
     return out.getvalue()
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -632,7 +664,8 @@ class GiveawayFlow(StatesGroup):
 async def _intercept_cancel(message, state):
     if not (message.text and message.text.startswith("/")): return False
     if (message.text or "").strip().lower().startswith("/cancel"):
-        await state.clear(); await message.answer(f"{ce('check')} Cancelled.")
+        await state.clear()
+        await message.answer(f"{ce('check')} Cancelled.")
         return True
     await message.answer(f"{ce('star')} You're in a flow. Send response or /cancel.")
     return True
@@ -672,28 +705,29 @@ async def send_welcome(bot, chat, grp, user, count):
     except Exception: pass
 
 # ═════════════════════════════════════════════════════════════════════════
-# MODERATION DECORATORS (FIXED)
+# MODERATION HELPERS (FIXED — using @wraps)
 # ═════════════════════════════════════════════════════════════════════════
 def _guard(func):
+    """Decorator that checks admin + bot admin. Uses functools.wraps so aiogram sees original signature."""
     @wraps(func)
-    async def wrapper(message: Message, *args, **kwargs):
+    async def wrapper(message: Message, **kw):
         if message.chat.type not in ("group", "supergroup"): return
         if not await is_admin(message):
             return await message.reply(f"{ce('check')} Admin only.")
         if not await bot_is_admin(message):
             return await message.reply(
                 f"{ce('check')} <b>I need admin rights.</b>\n\n"
-                f"{ce('star')} Give me: Ban, Delete, Pin, Restrict permissions."
+                f"{ce('star')} Add me as admin with: Ban, Delete, Pin, Restrict permissions."
             )
-        return await func(message, *args, **kwargs)
+        return await func(message, **kw)
     return wrapper
 
 def _need_reply(func):
     @wraps(func)
-    async def wrapper(message: Message, *args, **kwargs):
+    async def wrapper(message: Message, **kw):
         if not message.reply_to_message:
             return await message.reply(f"{ce('check')} Reply to a message first.")
-        return await func(message, *args, **kwargs)
+        return await func(message, **kw)
     return wrapper
 
 def _muted(): return ChatPermissions(can_send_messages=False)
@@ -845,7 +879,7 @@ async def cmd_help(message: Message):
         )
 
 # ═════════════════════════════════════════════════════════════════════════
-# /mod BUTTON PANEL
+# /mod — MODERATION PANEL WITH BUTTONS
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("mod"))
 async def cmd_mod(message: Message):
@@ -853,13 +887,18 @@ async def cmd_mod(message: Message):
     if not await is_admin(message):
         return await message.answer(f"{ce('check')} Admin only.")
     if not await bot_is_admin(message):
-        return await message.answer(f"{ce('check')} <b>I need admin rights</b>\n\n{ce('star')} Add me as admin with: Ban, Delete, Pin, Restrict.")
+        return await message.answer(
+            f"{ce('check')} <b>I need admin rights</b>\n\n"
+            f"{ce('star')} Add me as admin with: Ban, Delete, Pin, Restrict permissions."
+        )
     if not message.reply_to_message:
         return await message.answer(f"{ce('check')} Reply to a user's message with /mod")
 
     target = message.reply_to_message.from_user
-    if target.id == message.bot.id: return await message.answer(f"{ce('check')} Can't moderate myself.")
-    if target.id == message.from_user.id: return await message.answer(f"{ce('check')} Can't moderate yourself.")
+    if target.id == message.bot.id:
+        return await message.answer(f"{ce('check')} Can't moderate myself.")
+    if target.id == message.from_user.id:
+        return await message.answer(f"{ce('check')} Can't moderate yourself.")
 
     chat_id = message.chat.id
     msg_id = message.reply_to_message.message_id
@@ -876,7 +915,7 @@ async def cmd_mod(message: Message):
     await message.answer(
         f"{ce('crown')} <b>Moderation Panel</b>\n\n"
         f"{ce('star')} Target: {target.mention_html()}\n"
-        f"{ce('heart')} Choose an action:",
+        f"{ce('heart')} Choose an action below:",
         reply_markup=kb)
 
 @router.callback_query(F.data.startswith("mod_"))
@@ -890,6 +929,7 @@ async def mod_callback(cb: CallbackQuery):
     if len(parts) < 5: return await cb.answer("Invalid", show_alert=True)
     action, tid, chat_id, msg_id = parts[1], int(parts[2]), int(parts[3]), int(parts[4])
 
+    # Check admin
     try:
         m = await cb.bot.get_chat_member(chat_id, cb.from_user.id)
         if m.status not in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR):
@@ -923,13 +963,13 @@ async def mod_callback(cb: CallbackQuery):
         await cb.answer(f"❌ Failed: {str(e)[:100]}", show_alert=True)
 
 # ═════════════════════════════════════════════════════════════════════════
-# /setcard + /card
+# /setcard
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("setcard"))
-async def cmd_setcard(message: Message, command: CommandObject = None):
+async def cmd_setcard(message: Message, command: CommandObject):
     if message.chat.type != "private":
         return await message.answer(f"{ce('check')} Use <code>/setcard</code> in PM.")
-    args = ((command.args if command else "") or "").strip()
+    args = (command.args or "").strip()
     uid = message.from_user.id
     if not args:
         async with SessionLocal() as s:
@@ -965,6 +1005,9 @@ async def cmd_setcard(message: Message, command: CommandObject = None):
             card.avatar_url = val or None; await s.commit(); return await message.answer(f"{ce('check')} Avatar URL updated.")
         await message.answer(f"{ce('check')} Unknown field.")
 
+# ═════════════════════════════════════════════════════════════════════════
+# /card
+# ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("card"))
 async def cmd_card(message: Message):
     uid = message.from_user.id
@@ -1018,8 +1061,8 @@ async def cmd_panel(message: Message):
         f"{ce('sparkle')} Users: <b>{u}</b> · Groups: <b>{g}</b>\n"
         f"{ce('star')} Active: <b>{gw}</b> · Participants: <b>{p}</b>\n"
         f"{ce('heart')} Total messages: <b>{mc}</b>\n\n"
-        f"{ce('ring')} <b>Giveaway</b>: /ngst · /glist · /setmm · /rwin\n"
-        f"{ce('star')} <b>DM</b>: /setwin @username\n"
+        f"{ce('ring')} <b>Giveaway (group)</b>: /ngst · /glist · /setmm · /rwin\n"
+        f"{ce('star')} <b>Owner DM</b>: /setwin @username\n"
         f"{ce('heart')} <b>Welcome</b>: /swmsj · /rwmsj\n"
         f"{ce('crown')} <b>Force-Join</b>: /setchannel · /addforcejoin · /listforcejoin")
 
@@ -1027,12 +1070,11 @@ async def cmd_panel(message: Message):
 # FORCE-JOIN + SWMSJ
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("setchannel", "addforcejoin"))
-async def cmd_addforcejoin(message: Message, command: CommandObject = None):
-    if message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Owner only.")
-    args = ((command.args if command else "") or "").strip()
-    if not args:
-        cmd = command.command if command else "addforcejoin"
-        return await message.answer(f"{ce('star')} <code>/{cmd} &lt;@username|chat_id&gt;</code>")
+async def cmd_addforcejoin(message: Message, command: CommandObject):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer(f"{ce('check')} Owner only.")
+    args = (command.args or "").strip()
+    if not args: return await message.answer(f"{ce('star')} <code>/{command.command} &lt;@username|chat_id&gt;</code>")
     try:
         chat = await message.bot.get_chat(args if args.startswith("@") else int(args))
     except Exception as e:
@@ -1046,12 +1088,13 @@ async def cmd_addforcejoin(message: Message, command: CommandObject = None):
     await message.answer(f"{ce('check')} Channel: <b>{html.escape(chat.title or str(chat.id))}</b>")
 
 @router.message(Command("removeforcejoin"))
-async def cmd_removefj(message: Message, command: CommandObject = None):
+async def cmd_removefj(message: Message, command: CommandObject):
     if message.from_user.id != OWNER_ID: return
-    args = ((command.args if command else "") or "").split()
+    args = (command.args or "").split()
     if not args: return await message.answer(f"{ce('star')} <code>/removeforcejoin &lt;chat_id&gt;</code>")
     async with SessionLocal() as s:
-        await s.execute(delete(ForceJoinChannel).where(ForceJoinChannel.chat_id == int(args[0]))); await s.commit()
+        await s.execute(delete(ForceJoinChannel).where(ForceJoinChannel.chat_id == int(args[0])))
+        await s.commit()
     await message.answer(f"{ce('check')} Removed.")
 
 @router.message(Command("listforcejoin"))
@@ -1063,10 +1106,11 @@ async def cmd_listfj(message: Message):
     await message.answer(f"{ce('crown')} <b>Force-Join Channels</b>\n\n" + ("\n".join(lines) if lines else "Empty."))
 
 @router.message(Command("swmsj"))
-async def cmd_swmsj(message: Message, command: CommandObject = None):
+async def cmd_swmsj(message: Message, command: CommandObject):
     if message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Owner only.")
-    args = ((command.args if command else "") or "").strip()
-    if "|" not in args: return await message.answer(f"{ce('star')} <code>/swmsj &lt;text&gt; | &lt;url&gt;</code>")
+    args = (command.args or "").strip()
+    if "|" not in args:
+        return await message.answer(f"{ce('star')} <code>/swmsj &lt;text&gt; | &lt;url&gt;</code>")
     parts = args.split("|", 1)
     btn_text = parts[0].strip()[:120]; btn_url = parts[1].strip()[:512]
     if not btn_text or not btn_url: return await message.answer(f"{ce('check')} Both required.")
@@ -1086,7 +1130,7 @@ async def cmd_rwmsj(message: Message):
     await message.answer(f"{ce('check')} Button removed.")
 
 # ═════════════════════════════════════════════════════════════════════════
-# /ngst — 6-step flow with SIMPLE JPEG
+# /ngst — 6-step flow with IMAGE
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("ngst"))
 async def cmd_ngst(message: Message, state: FSMContext):
@@ -1115,7 +1159,7 @@ async def gw_desc(message: Message, state: FSMContext):
     desc = (message.text or message.caption or "").strip()[:1000]
     if not desc: return await message.answer(f"{ce('check')} Required.")
     await state.update_data(description=desc); await state.set_state(GiveawayFlow.waiting_prize)
-    await message.answer(f"{ce('ring')} <b>3/6 — Prize</b>\n\nExample: <i>₹100 Play Store Redeem Code</i>\n\n/cancel")
+    await message.answer(f"{ce('ring')} <b>3/6 — Prize</b>\n\nExample: <i>₹100 Redeem Code</i>\n\n/cancel")
 
 @router.message(GiveawayFlow.waiting_prize)
 async def gw_prize(message: Message, state: FSMContext):
@@ -1171,64 +1215,45 @@ async def gw_rules(message: Message, state: FSMContext):
         s.add(gw); await s.commit()
         gw_id = gw.id; gchat = data["group_chat_id"]
 
-    owner_username = await get_setting("owner_username", "@irelatable")
-    banner_host = data["host"] if data["host"] else "@shiikasta"
-
-    # Generate simple JPEG (with validation)
-    gw_img = None
+    # ── Generate giveaway banner image ──
     try:
-        gw_img = generate_giveaway_image(
-            data["title"], data["prize"],
-            host_username=banner_host,
-            owner_username=owner_username
-        )
-        if gw_img and len(gw_img) > 500:
-            from PIL import Image as PILImage
-            PILImage.open(io.BytesIO(gw_img)).verify()
-        else:
-            gw_img = None
+        gw_img = generate_giveaway_image(data["title"], data["prize"])
     except Exception as e:
         print(f"Giveaway image gen failed: {e}", flush=True)
         gw_img = None
 
     kb = InlineKeyboardMarkup(inline_keyboard=[[make_participate_button(gw_id)]])
     dur_text = f"⏰ Ends in <b>{data['duration_hours']}h</b>" if data.get("duration_hours") else "⏰ No expiry"
+
+    # ── Premium caption with big heading ──
     caption = (
-        f"🎉 <b>{fancy('GIVEAWAY')}</b> 🎉\n"
+        f"{ce('star_eyes')} <b>{fancy('GIVEAWAY')}</b> {ce('star_eyes')}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"👑 <b>{html.escape(data['title'])}</b>\n\n"
+        f"{ce('crown')} <b>{html.escape(data['title'])}</b>\n\n"
         f"{html.escape(data['description'])}\n\n"
-        f"💍 <b>Prize:</b> {html.escape(data['prize'])}\n"
-        f"👑 <b>Hosted by:</b> {html.escape(data['host'])}\n"
-        f"🌟 <b>Min refs:</b> 3\n"
+        f"{ce('ring')} <b>Prize:</b> {html.escape(data['prize'])}\n"
+        f"{ce('crown')} <b>Hosted by:</b> {html.escape(data['host'])}\n"
+        f"{ce('sparkle')} <b>Min refs:</b> 3\n"
         f"{dur_text}\n\n"
-        f"🌸 <b>Rules:</b>\n{html.escape(rules)}\n\n"
-        f"🤩 Tap <b>Participate</b> below!"
+        f"{ce('flower')} <b>Rules:</b>\n{html.escape(rules)}\n\n"
+        f"{ce('star_eyes')} Tap <b>Participate</b> below!"
     )
 
-    sent = False
-    if gw_img:
-        try:
+    try:
+        if gw_img:
             await message.bot.send_photo(
                 chat_id=gchat,
-                photo=BufferedInputFile(gw_img, filename=f"giveaway_{gw_id}.jpg"),
+                photo=BufferedInputFile(gw_img, filename=f"giveaway_{gw_id}.png"),
                 caption=caption,
                 reply_markup=kb,
             )
-            sent = True
-        except Exception as e:
-            print(f"send_photo failed, falling back to text: {e}", flush=True)
-
-    if not sent:
-        try:
+        else:
             await message.bot.send_message(gchat, caption, reply_markup=kb)
-            sent = True
-        except Exception as e:
-            async with SessionLocal() as s:
-                g = (await s.execute(select(Giveaway).where(Giveaway.id == gw_id))).scalar_one()
-                g.is_active = False; await s.commit()
-            return await message.answer(f"{ce('check')} Failed: <code>{html.escape(str(e))}</code>")
-
+    except Exception as e:
+        async with SessionLocal() as s:
+            g = (await s.execute(select(Giveaway).where(Giveaway.id == gw_id))).scalar_one()
+            g.is_active = False; await s.commit()
+        return await message.answer(f"{ce('check')} Failed: <code>{html.escape(str(e))}</code>")
     await message.answer(f"{ce('check')} Giveaway <b>#{gw_id}</b> posted!")
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -1363,13 +1388,13 @@ async def gw_end(cb: CallbackQuery):
     except Exception: pass
 
 @router.message(Command("setwin"))
-async def cmd_setwin(message: Message, command: CommandObject = None):
+async def cmd_setwin(message: Message, command: CommandObject):
     if message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Owner only.")
     if message.chat.type != "private":
         try: await message.delete()
         except Exception: pass
         return
-    args = ((command.args if command else "") or "").strip().split()
+    args = (command.args or "").strip().split()
     if not args: return await message.answer(f"{ce('star')} <code>/setwin @username</code>")
     username = args[0].lstrip("@")
     if not username: return await message.answer(f"{ce('check')} Invalid.")
@@ -1382,7 +1407,7 @@ async def cmd_setwin(message: Message, command: CommandObject = None):
     await message.answer(f"{ce('check')} Winner set\n#{gw_id} · {html.escape(gw_title or '')}\n🏆 <b>@{html.escape(username)}</b>")
 
 @router.message(Command("rwin"))
-async def cmd_rwin(message: Message, command: CommandObject = None):
+async def cmd_rwin(message: Message):
     if message.chat.type not in ("group", "supergroup"): return await message.answer(f"{ce('star')} Use /rwin in group.")
     if not await is_admin(message) and message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Admin only.")
     async with SessionLocal() as s:
@@ -1405,10 +1430,10 @@ async def cmd_rwin(message: Message, command: CommandObject = None):
     await message.answer(text)
 
 @router.message(Command("setmm"))
-async def cmd_setmm(message: Message, command: CommandObject = None):
+async def cmd_setmm(message: Message, command: CommandObject):
     if message.chat.type not in ("group", "supergroup"): return await message.answer(f"{ce('star')} Use /setmm in group.")
     if not await is_admin(message) and message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Admin only.")
-    args = ((command.args if command else "") or "").strip().split()
+    args = (command.args or "").strip().split()
     if not args: return await message.answer(f"{ce('star')} <code>/setmm &lt;number&gt;</code>")
     try: new_count = int(args[0])
     except ValueError: return await message.answer(f"{ce('check')} Number required.")
@@ -1426,7 +1451,7 @@ async def cmd_setmm(message: Message, command: CommandObject = None):
 # /promote /demote /stag /admins
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("promote", "promotion"))
-async def cmd_promote(message: Message, command: CommandObject = None):
+async def cmd_promote(message: Message):
     if message.chat.type not in ("group", "supergroup"): return
     if not await is_admin(message) and message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Admin only.")
     if not message.reply_to_message: return await message.answer(f"{ce('check')} Reply to a member.")
@@ -1442,7 +1467,7 @@ async def cmd_promote(message: Message, command: CommandObject = None):
     await message.answer(f"{ce('crown')} <b>Promoted to Admin</b>\n{ce('star')} {t.mention_html()}\n{ce('heart')} By {message.from_user.mention_html()}")
 
 @router.message(Command("demote"))
-async def cmd_demote(message: Message, command: CommandObject = None):
+async def cmd_demote(message: Message):
     if message.chat.type not in ("group", "supergroup"): return
     if not await is_admin(message) and message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Admin only.")
     if not message.reply_to_message: return await message.answer(f"{ce('check')} Reply to admin.")
@@ -1458,11 +1483,11 @@ async def cmd_demote(message: Message, command: CommandObject = None):
     await message.answer(f"{ce('check')} <b>Demoted</b>\n{ce('star')} {t.mention_html()}")
 
 @router.message(Command("stag"))
-async def cmd_stag(message: Message, command: CommandObject = None):
+async def cmd_stag(message: Message, command: CommandObject):
     if message.chat.type not in ("group", "supergroup"): return
     if not await is_admin(message) and message.from_user.id != OWNER_ID: return await message.answer(f"{ce('check')} Admin only.")
     if not message.reply_to_message: return await message.answer(f"{ce('check')} Reply + /stag &lt;text&gt;")
-    text = ((command.args if command else "") or "").strip()
+    text = (command.args or "").strip()
     if not text: return await message.answer(f"{ce('star')} Text required.")
     await message.answer(f"{text}\n\n{message.reply_to_message.from_user.mention_html()}")
 
@@ -1509,7 +1534,7 @@ async def on_member(event: ChatMemberUpdated):
         await s.commit()
 
 # ═════════════════════════════════════════════════════════════════════════
-# MODERATION COMMANDS (FIXED)
+# MODERATION COMMANDS (FIXED with @wraps)
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(Command("ban"))
 @_guard
@@ -1754,7 +1779,7 @@ async def gw_verify(cb: CallbackQuery):
     except Exception: pass
 
 # ═════════════════════════════════════════════════════════════════════════
-# @ADMIN MENTION
+# @ADMIN MENTION HANDLER
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(F.chat.type.in_({"group", "supergroup"}))
 async def on_admin_mention(message: Message):
@@ -1777,7 +1802,7 @@ async def on_admin_mention(message: Message):
     except Exception: pass
 
 # ═════════════════════════════════════════════════════════════════════════
-# MESSAGE COUNTER (LAST)
+# MESSAGE COUNTER (LAST message handler in groups)
 # ═════════════════════════════════════════════════════════════════════════
 @router.message(F.chat.type.in_({"group", "supergroup"}))
 async def count_message(message: Message):
@@ -1857,7 +1882,7 @@ async def health(): return {"status": "ok"}
 # ═════════════════════════════════════════════════════════════════════════
 async def main():
     print("═" * 60, flush=True)
-    print("🚀 Starting Premium Bot v5.1", flush=True)
+    print("🚀 Starting Premium Bot v4", flush=True)
     print(f"   PORT: {WEB_PORT} · OWNER: {OWNER_ID}", flush=True)
 
     config = uvicorn.Config(web, host="0.0.0.0", port=WEB_PORT, log_level="info",
