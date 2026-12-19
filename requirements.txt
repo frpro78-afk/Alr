@@ -5,3 +5,5 @@ sqlalchemy==2.0.35
 aiosqlite==0.20.0
 pydantic==2.9.2
 pydantic-settings==2.5.2
+python-multipart==0.0.12
+pillow==10.4.0
