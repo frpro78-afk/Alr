@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: premium-tg-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    healthCheckPath: /health
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: OWNER_ID
+        value: "9281506951"
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./bot.db
