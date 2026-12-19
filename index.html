@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HaRo Guard</title>
+<style>
+:root{--bg:#000;--card:#0b0f0d;--line:#17261f;--g:#10b981;--g2:#34d399;--t:#e8f1ec;--m:#7d9187;--r:#f87171;--y:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+[hidden]{display:none!important}h2{margin:.2rem 0 1rem;font-size:1.25rem}h3{margin:0 0 .5rem;font-size:1rem}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;color:var(--g2);letter-spacing:.3px}.logo:before{content:"🛡 "}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;background:none;border:1px solid transparent;color:var(--m);padding:8px 12px;border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{color:var(--g2);border-color:var(--g);background:#06150f}
+#view{padding:16px;max-width:900px;margin:auto;animation:in .25s}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.stat b{display:block;font-size:1.6rem;color:var(--g2)}.stat span{color:var(--m);font-size:.85rem}
+label{display:block;color:var(--m);font-size:.82rem;margin:10px 0 4px}
+input,textarea,select{width:100%;background:#050806;border:1px solid var(--line);color:var(--t);padding:11px;border-radius:10px;font:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--g)}
+button.b{background:var(--g);color:#001a10;border:0;padding:10px 16px;border-radius:10px;font:600 14px inherit;cursor:pointer;margin:10px 6px 0 0}
+button.b.s{background:#0f1a15;color:var(--t);border:1px solid var(--line)}button.b.d{background:#2a0f0f;color:var(--r);border:1px solid #4a1d1d}button.b:disabled{opacity:.5}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;border:1px solid}
+.running,.connected{color:var(--g2);border-color:var(--g)}.connecting{color:var(--y);border-color:var(--y)}.stopped{color:var(--m);border-color:var(--line)}.error{color:var(--r);border-color:var(--r)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.m{color:var(--m);font-size:.85rem}
+.log{font:12px/1.6 ui-monospace,monospace;color:var(--m);border-bottom:1px solid var(--line);padding:4px 0}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}#login form{width:100%;max-width:340px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b1f17;border:1px solid var(--g);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}#toast.err{border-color:var(--r);background:#240d0d}
+</style></head><body>
+<main id="login" hidden><form id="lf" class="card"><div class="logo" style="font-size:1.3rem;margin-bottom:4px">HaRo Guard</div><div class="m">Private owner access</div>
+<label>Password</label><input type="password" id="pw" autocomplete="current-password" required><button class="b" style="width:100%">Log in</button></form></main>
+<div id="app" hidden><header><span class="logo">HaRo Guard</span><button class="b s" style="margin:0" onclick="logout()">Logout</button></header><nav id="nav"></nav><section id="view"></section></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);let csrf='',tab='overview',timer;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t,err){const e=$('#toast');e.textContent=t;e.className='on'+(err?' err':'');setTimeout(()=>e.className='',3200)}
+async function api(p,method='GET',body){const r=await fetch('/api'+p,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(r.status===401&&p!=='/login'){showLogin();throw new Error('Session expired')}if(!r.ok)throw new Error(d.detail||'Request failed');return d}
+async function act(fn,ok){try{await fn();if(ok)toast(ok);render()}catch(e){toast(e.message,1)}}
+const dur=s=>s>3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>60?Math.floor(s/60)+'m '+s%60+'s':s+'s';
+const TABS={overview:'Overview',add:'Add Bot',bots:'My Bots',ai:'AI API',logs:'Logs',security:'Security'};
+function showLogin(){clearInterval(timer);$('#app').hidden=true;$('#login').hidden=false}
+async function boot(){try{csrf=(await api('/me')).csrf;$('#login').hidden=true;$('#app').hidden=false;
+ $('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-t="${k}">${v}</button>`).join('');
+ $('#nav').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};render()}catch{showLogin()}}
+$('#lf').onsubmit=async e=>{e.preventDefault();try{csrf=(await api('/login','POST',{password:$('#pw').value})).csrf;$('#pw').value='';boot()}catch(x){toast(x.message,1)}};
+async function logout(){try{await api('/logout','POST')}catch{}showLogin()}
+async function render(){clearInterval(timer);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ try{await VIEWS[tab]();if(['overview','bots'].includes(tab))timer=setInterval(()=>{if(!document.activeElement||!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))VIEWS[tab]().catch(()=>{})},5000)}catch(e){if(e.message!=='Session expired')toast(e.message,1)}}
+const V=h=>{$('#view').innerHTML=h};
+const VIEWS={
+async overview(){const b=await api('/bots'),l=await api('/logs'),ai=await api('/ai');
+ V(`<h2>Overview</h2><div class="grid"><div class="card stat"><b>${b.length}</b><span>Registered bots</span></div><div class="card stat"><b>${b.filter(x=>x.status==='running').length}</b><span>Running now</span></div>
+ <div class="card stat"><b>${b.reduce((n,x)=>n+x.groups.length,0)}</b><span>Known groups</span></div><div class="card stat"><b>${ai.tokens_today}</b><span>AI tokens today</span></div></div>
+ <div class="card"><h3>Recent activity</h3>${l.slice(0,8).map(x=>`<div class="log">${new Date(x.ts*1000).toLocaleTimeString()} · ${esc(x.msg)}</div>`).join('')||'<div class="m">No activity yet.</div>'}</div>
+ <div class="m">Public status page: <a style="color:var(--g2)" href="/status" target="_blank">/status</a></div>`)},
+add(){V(`<h2>Add new bot</h2><div class="card"><label>Bot name (optional label)</label><input id="bl" maxlength="40"><label>Telegram bot token (from @BotFather)</label><input id="bt" type="password" autocomplete="off" placeholder="123456789:AA...">
+ <button class="b" id="cn">CONNECT</button><div class="m" style="margin-top:10px">The server checks the token with Telegram (getMe), stores it encrypted and starts the bot worker.</div></div>`);
+ $('#cn').onclick=()=>act(async()=>{$('#cn').disabled=true;try{const r=await api('/bots','POST',{label:$('#bl').value,token:$('#bt').value});$('#bt').value='';tab='bots';toast('Connected @'+r.username+' - status: '+r.status)}finally{$('#cn').disabled=false}})},
+async bots(){const b=await api('/bots');V(`<h2>My bots</h2>`+(b.map(x=>`<div class="card"><div class="row"><div><b>${esc(x.label)}</b> <span class="m">@${esc(x.username)} · ID ${x.tg_id}</span></div><span class="pill ${x.status}">${x.status}</span></div>
+ <div class="m">Uptime ${x.uptime?dur(x.uptime):'-'} · Heartbeat ${x.heartbeat===null?'-':x.heartbeat+'s ago'}${x.error?' · <span style="color:var(--r)">'+esc(x.error)+'</span>':''}</div>
+ <div>${x.status==='running'||x.status==='connecting'?`<button class="b s" onclick="bact(${x.id},'stop')">Disconnect</button>`:`<button class="b" onclick="bact(${x.id},'start')">Connect</button>`}
+ <button class="b s" onclick="bact(${x.id},'restart')">Restart</button><button class="b d" onclick="rm(${x.id})">Remove</button></div>
+ <details style="margin-top:10px"><summary class="m">Groups &amp; AI auto-reply</summary>
+ ${x.groups.map(g=>`<div class="row log"><span>${esc(g.title||'Group')} <span class="m">${g.chat_id}</span></span><span>${g.ai_on?'AI on'+(g.ai_paused?' (paused)':''):'AI off'}</span></div>`).join('')||'<div class="m">Groups appear after the bot receives a message there.</div>'}
+ <label>Group chat ID (use /id in the group)</label><input id="gc${x.id}" inputmode="numeric" placeholder="-1001234567890"><label>Per-user cooldown (seconds)</label><input id="gd${x.id}" type="number" value="20">
+ <button class="b" onclick="grpset(${x.id},true)">Enable AI here</button><button class="b s" onclick="grpset(${x.id},false)">Disable</button></details>
+ <details style="margin-top:8px"><summary class="m">Bot profile (name, description)</summary><label>Name</label><input id="pn${x.id}" maxlength="64"><label>Description</label><textarea id="pd${x.id}" rows="2" maxlength="512"></textarea><label>Short description</label><input id="ps${x.id}" maxlength="120">
+ <button class="b" onclick="prof(${x.id})">Save profile</button></details></div>`).join('')||'<div class="card m">No bots yet. Use “Add Bot”.</div>'))},
+async ai(){const c=await api('/ai');const f=(k,d='')=>esc(c[k]??d);
+ V(`<h2>AI API settings</h2><div class="card"><div class="row"><span>Provider connection</span><span class="pill ${c.on?'running':'stopped'}">${c.on?'Connected':'Disconnected'}</span></div><div class="m">Tokens today: ${c.tokens_today}</div>
+ <label>Provider name</label><input id="a1" value="${f('provider','OpenAI')}"><label>API base URL (HTTPS)</label><input id="a2" value="${f('base_url','https://api.openai.com/v1')}"><label>API key ${c.key_masked?'(saved: '+esc(c.key_masked)+' - leave blank to keep)':''}</label><input id="a3" type="password" autocomplete="off">
+ <label>Model</label><input id="a4" value="${f('model','gpt-4o-mini')}"><label>System prompt</label><textarea id="a5" rows="3">${f('system','You are a friendly Telegram group assistant. Reply briefly in the same language as the user (English or Hinglish).')}</textarea>
+ <div class="grid"><div><label>Temperature</label><input id="a6" type="number" step="0.1" value="${f('temp',0.7)}"></div><div><label>Max response tokens</label><input id="a7" type="number" value="${f('max_tokens',300)}"></div><div><label>Timeout (s)</label><input id="a8" type="number" value="${f('timeout',20)}"></div><div><label>Daily token limit (0 = none)</label><input id="a9" type="number" value="${f('daily_tokens',0)}"></div></div>
+ <label>Excluded keywords (comma separated)</label><input id="a10" value="${f('exclude_kw')}"><label>Excluded Telegram user IDs (comma separated)</label><input id="a11" value="${f('exclude_users')}">
+ <label><input type="checkbox" id="a12" style="width:auto" ${c.context?'checked':''}> Use conversation context</label>
+ <button class="b" id="sv">Save</button><button class="b s" id="ts">Test connection</button><button class="b s" id="cx">${c.on?'Disconnect':'Connect'}</button>
+ <div class="m" style="margin-top:10px">AI replies stay OFF for every group until you enable them per group in “My Bots”. Use an API key (not a ChatGPT login).</div></div>`);
+ $('#sv').onclick=()=>act(()=>api('/ai','POST',{provider:$('#a1').value,base_url:$('#a2').value,key:$('#a3').value,model:$('#a4').value,system:$('#a5').value,temp:$('#a6').value,max_tokens:$('#a7').value,timeout:$('#a8').value,daily_tokens:$('#a9').value,exclude_kw:$('#a10').value,exclude_users:$('#a11').value,context:$('#a12').checked}),'Saved');
+ $('#ts').onclick=()=>act(async()=>{const r=await api('/ai/test','POST');toast('Provider replied: '+r.reply)});
+ $('#cx').onclick=()=>act(()=>api('/ai/toggle','POST',{on:!c.on}),'Updated')},
+async logs(){const l=await api('/logs');V(`<h2>Activity logs</h2><div class="card">${l.map(x=>`<div class="log">${new Date(x.ts*1000).toLocaleString()} · ${x.bot_id?'bot '+x.bot_id+' · ':''}${esc(x.msg)}</div>`).join('')||'<span class="m">Empty</span>'}</div>`)},
+security(){V(`<h2>Security</h2><div class="card"><h3>Change owner password</h3><label>Current password</label><input id="p1" type="password" autocomplete="current-password"><label>New password (10+ characters)</label><input id="p2" type="password" autocomplete="new-password">
+ <button class="b" id="pc">Change password</button><div class="m" style="margin-top:10px">Passwords are stored as scrypt hashes. Bot tokens and API keys are encrypted at rest. Other sessions are signed out on change.</div></div>`);
+ $('#pc').onclick=()=>act(async()=>{await api('/password','POST',{old:$('#p1').value,new:$('#p2').value});$('#p1').value=$('#p2').value=''},'Password changed')}};
+const bact=(id,a)=>act(()=>api('/bots/'+id+'/'+a,'POST'),'Done');
+const rm=id=>confirm('Remove this bot? Its worker stops and the registration is deleted (the Telegram bot itself is not deleted).')&&act(()=>api('/bots/'+id,'DELETE'),'Removed');
+const grpset=(id,on)=>act(()=>api('/bots/'+id+'/groups','POST',{chat_id:$('#gc'+id).value,ai_on:on,ai_cd:$('#gd'+id).value}),on?'AI enabled for group':'AI disabled');
+const prof=id=>act(()=>api('/bots/'+id+'/profile','POST',{name:$('#pn'+id).value,description:$('#pd'+id).value,short:$('#ps'+id).value}),'Profile updated');
+boot();
+</script></body></html>
